@@ -13,13 +13,14 @@ func (g *APIGetter) GetOrgCodespacesSecrets(owner string) ([]byte, error) {
 
 	resp, err := g.restClient.Request("GET", url, nil)
 	if err != nil {
-		log.Fatal(err)
+		return nil, err
 	}
+	defer resp.Body.Close()
 	responseData, err := io.ReadAll(resp.Body)
 	if err != nil {
-		log.Fatal(err)
+		return nil, err
 	}
-	return responseData, err
+	return responseData, nil
 }
 
 func (g *APIGetter) GetRepoCodespacesSecrets(owner string, repo string) ([]byte, error) {
@@ -27,13 +28,14 @@ func (g *APIGetter) GetRepoCodespacesSecrets(owner string, repo string) ([]byte,
 
 	resp, err := g.restClient.Request("GET", url, nil)
 	if err != nil {
-		log.Fatal(err)
+		return nil, err
 	}
+	defer resp.Body.Close()
 	responseData, err := io.ReadAll(resp.Body)
 	if err != nil {
-		log.Fatal(err)
+		return nil, err
 	}
-	return responseData, err
+	return responseData, nil
 }
 
 func (g *APIGetter) GetScopedOrgCodespacesSecrets(owner string, secret string) ([]byte, error) {
@@ -41,13 +43,14 @@ func (g *APIGetter) GetScopedOrgCodespacesSecrets(owner string, secret string) (
 
 	resp, err := g.restClient.Request("GET", url, nil)
 	if err != nil {
-		log.Fatal(err)
+		return nil, err
 	}
+	defer resp.Body.Close()
 	responseData, err := io.ReadAll(resp.Body)
 	if err != nil {
-		log.Fatal(err)
+		return nil, err
 	}
-	return responseData, err
+	return responseData, nil
 }
 
 func (g *APIGetter) GetOrgCodespacesPublicKey(owner string) ([]byte, error) {

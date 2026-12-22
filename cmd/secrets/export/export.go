@@ -347,13 +347,15 @@ func runCmdExport(owner string, repos []string, cmdFlags *cmdFlags, g *utils.API
 		zap.S().Debugf("Gathering Codespaces Secrets for %s", owner)
 
 		orgCodeSecrets, err := g.GetOrgCodespacesSecrets(owner)
-		if err != nil {
-			return err
-		}
 		var oCodeResponseObject data.SecretsResponse
-		err = json.Unmarshal(orgCodeSecrets, &oCodeResponseObject)
 		if err != nil {
-			return err
+			// e.g. 404 when Codespaces is not enabled for the organization
+			zap.S().Warnf("Unable to retrieve Codespaces secrets for %s (Codespaces may not be enabled for the organization), skipping: %v", owner, err)
+		} else {
+			err = json.Unmarshal(orgCodeSecrets, &oCodeResponseObject)
+			if err != nil {
+				return err
+			}
 		}
 
 		for _, orgCodeSecret := range oCodeResponseObject.Secrets {
@@ -362,7 +364,8 @@ func runCmdExport(owner string, repos []string, cmdFlags *cmdFlags, g *utils.API
 			case "selected":
 				scoped_repo, err := g.GetScopedOrgCodespacesSecrets(owner, orgCodeSecret.Name)
 				if err != nil {
-					return err
+					zap.S().Warnf("Unable to retrieve repositories for Codespaces secret %s, skipping: %v", orgCodeSecret.Name, err)
+					continue
 				}
 				var rCodeResponseObject data.ScopedResponse
 				err = json.Unmarshal(scoped_repo, &rCodeResponseObject)
@@ -492,7 +495,9 @@ func runCmdExport(owner string, repos []string, cmdFlags *cmdFlags, g *utils.API
 			zap.S().Debugf("Gathering Codespaces Secrets for repo %s", singleRepo.Name)
 			repoCodeSecretsList, err := g.GetRepoCodespacesSecrets(owner, singleRepo.Name)
 			if err != nil {
-				zap.S().Error("Error raised in writing output", zap.Error(err))
+				// e.g. 404 for archived repositories: flag it and continue with the next repo
+				zap.S().Warnf("Unable to retrieve Codespaces secrets for repo %s (repository may be archived, or Codespaces may not be enabled for the organization), skipping: %v", singleRepo.Name, err)
+				continue
 			}
 			var repoCodeResponseObject data.SecretsResponse
 			err = json.Unmarshal(repoCodeSecretsList, &repoCodeResponseObject)
