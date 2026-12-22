@@ -146,6 +146,9 @@ Global Flags:
       --help   Show help for command
 ```
 
+If Codespaces secrets cannot be retrieved (for example for archived repositories, or when
+Codespaces is not enabled for the organization), a warning is logged and the export continues.
+
 ### Variables
 
 Organization level Actions variables can be created and exported, relying on the `csv` file syntax:

@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/cli/go-gh/v2/pkg/api"
 	"go.uber.org/zap"
 	"go.uber.org/zap/zaptest"
 )
@@ -320,5 +321,41 @@ func TestGetScopedOrgCodespacesSecretsPagination(t *testing.T) {
 
 	if !strings.Contains(string(result), `"total_count": 3`) {
 		t.Error("Expected total_count of 3 in response")
+	}
+}
+
+// notFoundTransport simulates the 404 returned for archived repositories or
+// organizations without Codespaces enabled.
+type notFoundTransport struct{}
+
+func (notFoundTransport) RoundTrip(r *http.Request) (*http.Response, error) {
+	return &http.Response{
+		StatusCode: http.StatusNotFound,
+		Status:     "404 Not Found",
+		Header:     http.Header{"Content-Type": []string{"application/json"}},
+		Body:       io.NopCloser(strings.NewReader(`{"message":"Not Found"}`)),
+		Request:    r,
+	}, nil
+}
+
+func TestCodespacesSecretsGettersReturnErrorOn404(t *testing.T) {
+	restClient, err := api.NewRESTClient(api.ClientOptions{
+		Host:      "github.com",
+		AuthToken: "token",
+		Transport: notFoundTransport{},
+	})
+	if err != nil {
+		t.Fatalf("failed to create REST client: %v", err)
+	}
+	g := &APIGetter{restClient: *restClient}
+
+	if _, err := g.GetOrgCodespacesSecrets("org"); err == nil {
+		t.Error("GetOrgCodespacesSecrets: expected error, got nil")
+	}
+	if _, err := g.GetRepoCodespacesSecrets("org", "repo"); err == nil {
+		t.Error("GetRepoCodespacesSecrets: expected error, got nil")
+	}
+	if _, err := g.GetScopedOrgCodespacesSecrets("org", "secret"); err == nil {
+		t.Error("GetScopedOrgCodespacesSecrets: expected error, got nil")
 	}
 }
